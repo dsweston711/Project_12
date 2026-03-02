@@ -23,3 +23,5 @@ const CoinGraph = () => {
         </ResponsiveContainer>
     );
 };
+
+export default CoinGraph;
