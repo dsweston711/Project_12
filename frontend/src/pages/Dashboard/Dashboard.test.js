@@ -9,33 +9,36 @@ const renderWithRouter = (ui) => {
 };
 
 describe('Dashboard Component', () => {
-    // Mock the clipboard API before tests run
-    beforeAll(() => {
-        Object.assign(navigator, {
-            clipboard: {
-                writeText: jest.fn().mockImplementation(() => Promise.resolve()),
-            },
-        });
-    });
-
     beforeEach(() => {
         // Enable fake timers for setTimeout
         jest.useFakeTimers();
-        navigator.clipboard.writeText.mockClear();
+
+        // This defeats global Jest settings that silently erase mock implementations.
+        // We use mockImplementation to guarantee a Promise is always returned.
+        Object.defineProperty(navigator, 'clipboard', {
+            value: {
+                writeText: jest.fn().mockImplementation(() => Promise.resolve()),
+            },
+            writable: true,
+            configurable: true,
+        });
     });
 
     afterEach(() => {
         jest.runOnlyPendingTimers();
         jest.useRealTimers();
+        // Clean up the mock
+        if (navigator.clipboard && navigator.clipboard.writeText.mockRestore) {
+            navigator.clipboard.writeText.mockRestore();
+        }
     });
 
     it('should display the loading state initially', () => {
         renderWithRouter(<Dashboard />);
-        // Matches the updated UI loading text
         expect(screen.getByText(/Wallet ID: Loading.../i)).toBeInTheDocument();
     });
 
-    it('should display wallet balance and user ID after loading completes', async () => {
+    it('should display wallet balance and user ID after loading completes', () => {
         renderWithRouter(<Dashboard />);
 
         // Fast-forward 1.5 seconds to bypass the loading state
@@ -43,7 +46,6 @@ describe('Dashboard Component', () => {
             jest.advanceTimersByTime(1500);
         });
 
-        // Verify the newly merged mock data matches your original UI
         expect(screen.getByText('14.50 CRYP')).toBeInTheDocument();
         expect(screen.getByText('Welcome back, User-8921')).toBeInTheDocument();
     });
@@ -51,15 +53,15 @@ describe('Dashboard Component', () => {
     it('should handle copying the wallet ID to clipboard', async () => {
         renderWithRouter(<Dashboard />);
 
-        // Fast-forward to load the data
+        // Fast-forward to wait for data loading to complete
         act(() => {
             jest.advanceTimersByTime(1500);
         });
 
-        // Find and click the copy button
         const copyButton = screen.getByRole('button', { name: /Copy ID/i });
 
-        act(() => {
+        // Trigger click and wait for the asynchronous clipboard operation to finish
+        await act(async () => {
             fireEvent.click(copyButton);
         });
 
@@ -69,12 +71,12 @@ describe('Dashboard Component', () => {
         // Verify button text changes to "Copied!"
         expect(screen.getByRole('button', { name: /Copied!/i })).toBeInTheDocument();
 
-        // Fast-forward 2 seconds to check if the button resets
+        // Fast-forward 2 seconds to trigger the reset timeout
         act(() => {
             jest.advanceTimersByTime(2000);
         });
 
-        // Verify button text reverts back
+        // Verify button text reverts back to "Copy ID"
         expect(screen.getByRole('button', { name: /Copy ID/i })).toBeInTheDocument();
     });
 });
