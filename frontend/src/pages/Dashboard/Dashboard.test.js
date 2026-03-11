@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
+import { render, screen, act, fireEvent } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import Dashboard from './Dashboard';
 
@@ -8,73 +8,73 @@ const renderWithRouter = (ui) => {
     return render(<BrowserRouter>{ui}</BrowserRouter>);
 };
 
-// 1. Create the mock function
-const mockWriteText = jest.fn();
-
-// 2. Assign it to the global navigator object
-Object.assign(navigator, {
-    clipboard: {
-        writeText: mockWriteText,
-    },
-});
-
 describe('Dashboard Component', () => {
+    // Mock the clipboard API before tests run
+    beforeAll(() => {
+        Object.assign(navigator, {
+            clipboard: {
+                writeText: jest.fn().mockImplementation(() => Promise.resolve()),
+            },
+        });
+    });
+
     beforeEach(() => {
-        jest.clearAllMocks();
-
-        // 🌟 CRITICAL FIX: Force the mock to always return a resolved Promise.
-        // This prevents the "Cannot read properties of undefined (reading 'catch')" error
-        // even if global setup files (like setupTests.js) reset our mocks.
-        mockWriteText.mockResolvedValue(undefined);
-
-        // Enable fake timers for loading state
+        // Enable fake timers for setTimeout
         jest.useFakeTimers();
+        navigator.clipboard.writeText.mockClear();
     });
 
     afterEach(() => {
+        jest.runOnlyPendingTimers();
         jest.useRealTimers();
     });
 
     it('should display the loading state initially', () => {
         renderWithRouter(<Dashboard />);
-        expect(screen.getByText(/Loading dashboard data/i)).toBeInTheDocument();
+        // Matches the updated UI loading text
+        expect(screen.getByText(/Wallet ID: Loading.../i)).toBeInTheDocument();
     });
 
-    it('should display wallet balance and transactions after loading completes', async () => {
+    it('should display wallet balance and user ID after loading completes', async () => {
         renderWithRouter(<Dashboard />);
 
-        // Fast-forward time by 1.5 seconds
+        // Fast-forward 1.5 seconds to bypass the loading state
         act(() => {
             jest.advanceTimersByTime(1500);
         });
 
-        // Wait for loading to finish
-        await waitFor(() => {
-            expect(screen.queryByText(/Loading dashboard data/i)).not.toBeInTheDocument();
-        });
-
-        // Verify data
-        expect(screen.getByText('1750 TC')).toBeInTheDocument();
-        expect(screen.getByText('User-8921')).toBeInTheDocument();
-        expect(screen.getByText('Deposit')).toBeInTheDocument();
+        // Verify the newly merged mock data matches your original UI
+        expect(screen.getByText('14.50 CRYP')).toBeInTheDocument();
+        expect(screen.getByText('Welcome back, User-8921')).toBeInTheDocument();
     });
 
-    it('should copy the wallet identifier to clipboard when the copy button is clicked', () => {
+    it('should handle copying the wallet ID to clipboard', async () => {
         renderWithRouter(<Dashboard />);
 
-        // Fast-forward time to load the dashboard
+        // Fast-forward to load the data
         act(() => {
             jest.advanceTimersByTime(1500);
         });
 
-        // Locate and click the copy button
-        const copyButton = screen.getByRole('button', { name: /Copy/i });
-        fireEvent.click(copyButton);
+        // Find and click the copy button
+        const copyButton = screen.getByRole('button', { name: /Copy ID/i });
 
-        // Verify the clipboard API was called correctly
-        expect(mockWriteText).toHaveBeenCalledWith('User-8921');
+        act(() => {
+            fireEvent.click(copyButton);
+        });
 
-        // Verify the UI updated optimistically
+        // Verify the clipboard API was called with the correct mock ID
+        expect(navigator.clipboard.writeText).toHaveBeenCalledWith('User-8921');
+
+        // Verify button text changes to "Copied!"
         expect(screen.getByRole('button', { name: /Copied!/i })).toBeInTheDocument();
+
+        // Fast-forward 2 seconds to check if the button resets
+        act(() => {
+            jest.advanceTimersByTime(2000);
+        });
+
+        // Verify button text reverts back
+        expect(screen.getByRole('button', { name: /Copy ID/i })).toBeInTheDocument();
     });
 });
