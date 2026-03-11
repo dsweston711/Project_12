@@ -2,57 +2,36 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import './Dashboard.css';
 
-const Dashboard = () => {
-    // State variables based on Acceptance Criteria
-    const [userId, setUserId] = useState('');
-    const [balance, setBalance] = useState({ available: 0, staked: 0, total: 0 });
-    const [transactions, setTransactions] = useState([]);
-    
-    // UI States: Loading, Error, and Copy feedback
+function Dashboard() {
+    // State for loading, mock data, and clipboard status
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const [balance, setBalance] = useState("0.00");
+    const [userId, setUserId] = useState("");
     const [copied, setCopied] = useState(false);
 
-    // Simulate fetching data from backend
+    // Fetch wallet data
     useEffect(() => {
-        const fetchMockData = () => {
+        const fetchWalletData = async () => {
             setLoading(true);
-            
-            // Simulate network delay of 1.5 seconds to show the loading spinner
+
+            // TODO: Replace this setTimeout with the actual Axios call to /api/wallet
             setTimeout(() => {
-                try {
-                    // MOCK DATA: Replace this block with actual API calls later
-                    const mockUserId = "User-8921"; 
-                    const mockBalance = { available: 1250, staked: 500, total: 1750 };
-                    const mockTransactions = [
-                        { type: 'Deposit', amount: 500, status: 'Completed', timestamp: '2026-03-10T09:30:00Z' },
-                        { type: 'Stake', amount: -200, status: 'Completed', timestamp: '2026-03-09T14:15:00Z' },
-                        { type: 'Withdraw', amount: -50, status: 'Pending', timestamp: '2026-03-11T08:00:00Z' },
-                    ];
-
-                    // Set the states with mock data
-                    setUserId(mockUserId);
-                    setBalance(mockBalance);
-                    setTransactions(mockTransactions);
-                    
-                    // To test the error state, you can uncomment the line below:
-                    // throw new Error("Failed to connect to the server.");
-
-                } catch (err) {
-                    setError(err.message);
-                } finally {
-                    setLoading(false); // Stop loading regardless of success/fail
-                }
-            }, 1500); 
+                setBalance("14.50");
+                // TODO: Pull the actual user ID from Auth context or API response
+                setUserId("User-8921");
+                setLoading(false);
+            }, 1500);
         };
 
-        fetchMockData();
+        fetchWalletData();
     }, []);
 
-    // Handle copying the identifier to clipboard
+    // Handle copying wallet ID to clipboard
     const handleCopyAddress = () => {
         const textToCopy = userId || "Unknown-ID";
         setCopied(true);
+
+        // Reset button state after 2 seconds
         setTimeout(() => setCopied(false), 2000);
 
         navigator.clipboard.writeText(textToCopy)
@@ -61,105 +40,86 @@ const Dashboard = () => {
 
     return (
         <div className="dashboard-page">
-            {/* Sidebar Navigation (Matches Landing Page Dark Theme) */}
             <aside className="sidebar">
-                <div className="logo">TimeCoin</div>
+                <div className="logo">CrypMart</div>
                 <nav className="nav-links">
                     <Link to="/dashboard" className="nav-link active">Dashboard</Link>
                     <Link to="/marketplace" className="nav-link">Marketplace</Link>
-                    <Link to="/history" className="nav-link">History</Link>
+                    <Link to="/history" className="nav-link">Detailed Wallet</Link>
                     <Link to="/login" className="nav-link logout-btn">Log Out</Link>
                 </nav>
             </aside>
-
-            {/* Main Dashboard Content */}
             <main className="main-content">
                 <header className="header">
-                    <h1>My Dashboard</h1>
-                    
-                    {/* Wallet Address / Identifier Section */}
-                    <div className="wallet-address-container">
-                        <span className="address-label">Wallet Identifier:</span>
-                        <code className="address-value">
-                            {userId ? userId : 'Loading...'}
-                        </code>
-                        <button className="copy-btn" onClick={handleCopyAddress} disabled={!userId}>
-                            {copied ? 'Copied!' : 'Copy'}
+                    <h1>Welcome back, {loading ? "..." : userId}</h1>
+
+                    {/* Wallet ID & Copy Button */}
+                    <div style={{ marginTop: '10px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <span style={{ color: '#a0aec0', fontSize: '0.9rem' }}>
+                            Wallet ID: {loading ? "Loading..." : userId}
+                        </span>
+                        <button
+                            onClick={handleCopyAddress}
+                            disabled={loading}
+                            style={{ padding: '4px 12px', cursor: 'pointer', borderRadius: '4px', border: 'none', background: '#2d3748', color: 'white' }}
+                        >
+                            {copied ? "Copied!" : "Copy ID"}
                         </button>
                     </div>
                 </header>
 
-                {/* 1. Loading State */}
-                {loading && (
-                    <div className="loading-spinner">
-                        <p>Loading dashboard data...</p>
+                <div className="stats-grid">
+                    <div className="stat-card">
+                        <h3>Wallet Balance</h3>
+                        <div className="value">{loading ? "..." : `${balance} CRYP`}</div>
+                        <div className="sub-value">≈ $2,345.50 USD</div>
                     </div>
-                )}
-
-                {/* 2. Error State */}
-                {error && (
-                    <div className="error-message">
-                        <p>Error: {error}</p>
+                    <div className="stat-card">
+                        <h3>Current Coin Price</h3>
+                        <div className="value">$161.75</div>
+                        <div className="sub-value">+5.2% in the last 24h</div>
                     </div>
-                )}
+                </div>
 
-                {/* 3. Main Data Display (Visible only when not loading and no error) */}
-                {!loading && !error && (
-                    <>
-                        {/* Balance Breakdown Section */}
-                        <section className="stats-grid">
-                            <div className="stat-card total">
-                                <h3>Total Balance</h3>
-                                <div className="value">{balance.total} TC</div>
-                            </div>
-                            <div className="stat-card">
-                                <h3>Available</h3>
-                                <div className="value">{balance.available} TC</div>
-                            </div>
-                            <div className="stat-card">
-                                <h3>Staked</h3>
-                                <div className="value">{balance.staked} TC</div>
-                            </div>
-                        </section>
+                <div className="chart-section">
+                    <h3>Price Trend (30 Days)</h3>
+                    <div className="chart-container">
+                        <svg className="line-graph" viewBox="0 0 1000 200" preserveAspectRatio="none">
+                            <path className="line-path" d="M 0 180 L 100 150 L 200 160 L 300 90 L 400 110 L 500 60 L 600 80 L 700 30 L 800 50 L 900 20 L 1000 10" />
+                        </svg>
+                    </div>
+                </div>
 
-                        {/* Recent Transactions Section */}
-                        <section className="transactions-section">
-                            <h3>Recent Transactions</h3>
-                            {transactions.length === 0 ? (
-                                <p className="no-data">No recent transactions found.</p>
-                            ) : (
-                                <table className="transactions-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Type</th>
-                                            <th>Amount (TC)</th>
-                                            <th>Status</th>
-                                            <th>Timestamp</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {transactions.map((tx, index) => (
-                                            <tr key={index}>
-                                                <td className="tx-type">{tx.type}</td>
-                                                {/* Add '+' sign for positive amounts for better UX */}
-                                                <td className={tx.amount > 0 ? 'amount-positive' : 'amount-negative'}>
-                                                    {tx.amount > 0 ? `+${tx.amount}` : tx.amount}
-                                                </td>
-                                                <td className={`tx-status ${tx.status ? tx.status.toLowerCase() : ''}`}>
-                                                    {tx.status}
-                                                </td>
-                                                <td>{new Date(tx.timestamp).toLocaleString()}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            )}
-                        </section>
-                    </>
-                )}
+                <h2 className="products-header">Popular in Marketplace</h2>
+                <div className="products-grid">
+                    <div className="product-card">
+                        <div className="product-image">Image Placeholder</div>
+                        <div className="product-title">Vintage Leather Jacket</div>
+                        <div className="product-price">0.25 CRYP</div>
+                        <button className="buy-btn">View Details</button>
+                    </div>
+                    <div className="product-card">
+                        <div className="product-image">Image Placeholder</div>
+                        <div className="product-title">Custom Gaming PC</div>
+                        <div className="product-price">1.30 CRYP</div>
+                        <button className="buy-btn">View Details</button>
+                    </div>
+                    <div className="product-card">
+                        <div className="product-image">Image Placeholder</div>
+                        <div className="product-title">Rare First Edition Book</div>
+                        <div className="product-price">0.38 CRYP</div>
+                        <button className="buy-btn">View Details</button>
+                    </div>
+                    <div className="product-card">
+                        <div className="product-image">Image Placeholder</div>
+                        <div className="product-title">Handmade Necklace</div>
+                        <div className="product-price">0.15 CRYP</div>
+                        <button className="buy-btn">View Details</button>
+                    </div>
+                </div>
             </main>
         </div>
     );
-};
+}
 
 export default Dashboard;
