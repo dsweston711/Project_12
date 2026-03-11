@@ -13,8 +13,7 @@ describe('Dashboard Component', () => {
         // Enable fake timers for setTimeout
         jest.useFakeTimers();
 
-        // This defeats global Jest settings that silently erase mock implementations.
-        // We use mockImplementation to guarantee a Promise is always returned.
+        // Re-create the mock inside beforeEach to defeat global Jest settings
         Object.defineProperty(navigator, 'clipboard', {
             value: {
                 writeText: jest.fn().mockImplementation(() => Promise.resolve()),
@@ -60,9 +59,13 @@ describe('Dashboard Component', () => {
 
         const copyButton = screen.getByRole('button', { name: /Copy ID/i });
 
-        // Trigger click and wait for the asynchronous clipboard operation to finish
+        // --- ESLint FIX ---
+        // 1. fireEvent is already wrapped in act() internally, so we don't wrap it manually.
+        fireEvent.click(copyButton);
+
+        // 2. We use an empty act with Promise.resolve() to wait for the mocked clipboard Promise to finish.
         await act(async () => {
-            fireEvent.click(copyButton);
+            await Promise.resolve();
         });
 
         // Verify the clipboard API was called with the correct mock ID
