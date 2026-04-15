@@ -1,25 +1,22 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import api from '../services/api.js'; // Import our centralized client
+import api from '../services/api.js'; 
 import '../Login.css';
 
 function Login() {
-    const [formData, setFormData] = useState({
-        username: '',
-        password: ''
-    });
+    const [formData, setFormData] = useState({ username: '', password: '' });
+    const [mfaCode, setMfaCode] = useState(''); // New state for 2FA code
+    const [showMfa, setShowMfa] = useState(false); // Toggle for MFA UI
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
     const handleChange = (e) => {
-        setFormData({
-            ...formData,
-            [e.target.name]: e.target.value
-        });
+        setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
-    const handleSubmit = async (e) => {
+    // Primary login handler (Step 1)
+    const handleLoginSubmit = async (e) => {
         e.preventDefault();
         setError('');
         setLoading(true);
@@ -30,83 +27,104 @@ function Login() {
                 password: formData.password
             });
 
-            // Log the response to DevTools to verify the structure if redirect fails
-            console.log('Login Response Data:', response.data);
-
-            /**
-             * FIX: Flexible token extraction.
-             * 1. Check for response.data.token (Standard JSON object)
-             * 2. Check for response.data (If backend returns plain string JWT)
-             */
-            const token = response.data?.token || (typeof response.data === 'string' ? response.data : null);
-
-            if (token) {
-                // Store the real JWT in localStorage for the Interceptor to use
-                localStorage.setItem('token', token);
-                
-                // Redirect to the dashboard
-                navigate('/dashboard');
+            // Check if backend requires MFA
+            if (response.data?.mfaRequired) {
+                setShowMfa(true);
             } else {
-                setError('Authentication successful, but no token was found in the response.');
+                handleAuthSuccess(response.data);
             }
         } catch (err) {
-            // Capture specific backend error messages if available
-            const message = err.response?.data?.message || 'Login failed. Please check your credentials.';
-            setError(message);
-            console.error('Login error:', err);
+            setError(err.response?.data?.message || 'Login failed.');
         } finally {
             setLoading(false);
+        }
+    };
+
+    // MFA Verification handler (Step 2)
+    const handleMfaSubmit = async (e) => {
+        e.preventDefault();
+        setError('');
+        setLoading(true);
+
+        try {
+            const response = await api.post('/auth/verify-mfa', {
+                username: formData.username, // Send username to identify the session
+                code: mfaCode
+            });
+            handleAuthSuccess(response.data);
+        } catch (err) {
+            setError(err.response?.data?.message || 'Invalid MFA code.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Helper to store access token and redirect
+    const handleAuthSuccess = (data) => {
+        const token = data?.accessToken || (typeof data === 'string' ? data : null);
+        if (token) {
+            // Store only the Access Token. 
+            // The Refresh Token is handled via HttpOnly cookies by the browser.
+            localStorage.setItem('token', token);
+            navigate('/dashboard');
+        } else {
+            setError('Auth successful, but no access token received.');
         }
     };
 
     return (
         <div className="login-container-wrapper">
             <div className="login-container">
-                <form onSubmit={handleSubmit}>
-                    <h2>Sign in to CrypMart</h2>
-                    
-                    {error && (
-                        <div role="alert" style={{ color: '#ff4d4d', marginBottom: '15px', textAlign: 'center', fontSize: '14px' }}>
-                            {error}
+                {/* Conditional UI: MFA Input vs Login Input */}
+                {!showMfa ? (
+                    <form onSubmit={handleLoginSubmit}>
+                        <h2>Sign in to CrypMart</h2>
+                        {error && <div className="error-alert">{error}</div>}
+                        
+                        <div className="input-group">
+                            <input type="text" name="username" placeholder="Username" 
+                                   value={formData.username} onChange={handleChange} required />
                         </div>
-                    )}
-                    
-                    <div className="input-group">
-                        <input 
-                            type="text" 
-                            name="username" 
-                            placeholder="Username" 
-                            value={formData.username}
-                            onChange={handleChange}
-                            disabled={loading}
-                            required 
-                        />
-                    </div>
-                    
-                    <div className="input-group">
-                        <input 
-                            type="password" 
-                            name="password" 
-                            placeholder="Password" 
-                            value={formData.password}
-                            onChange={handleChange}
-                            disabled={loading}
-                            required 
-                        />
-                    </div>
-                    
-                    <button type="submit" className="login-btn" disabled={loading}>
-                        {loading ? 'LOGGING IN...' : 'LOG IN'}
-                    </button>
+                        <div className="input-group">
+                            <input type="password" name="password" placeholder="Password" 
+                                   value={formData.password} onChange={handleChange} required />
+                        </div>
+                        
+                        <button type="submit" className="login-btn" disabled={loading}>
+                            {loading ? 'VERIFYING...' : 'LOG IN'}
+                        </button>
 
-                    <div className="links">
-                        <a href="/forgot-password">Forgot Password?</a>
-                        <div className="register-text">
-                            Don't have an account? 
-                            <Link to="/register" className="register-link">Register here</Link>
+                        <div className="links">
+                            {/* Use Link for internal routing to avoid full page reloads */}
+                            <Link to="/forgot-password">Forgot Password?</Link>
+                            <div className="register-text">
+                                Don't have an account? 
+                                <Link to="/register" className="register-link">Register here</Link>
+                            </div>
                         </div>
-                    </div>
-                </form>
+                    </form>
+                ) : (
+                    <form onSubmit={handleMfaSubmit}>
+                        <h2>Two-Factor Authentication</h2>
+                        <p style={{ fontSize: '14px', marginBottom: '10px' }}>
+                            Enter the 6-digit code sent to your email.
+                        </p>
+                        {error && <div className="error-alert">{error}</div>}
+                        
+                        <div className="input-group">
+                            <input type="text" maxLength="6" placeholder="000000" 
+                                   value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} required />
+                        </div>
+                        
+                        <button type="submit" className="login-btn" disabled={loading}>
+                            {loading ? 'VERIFYING CODE...' : 'VERIFY'}
+                        </button>
+                        
+                        <button type="button" className="back-btn" onClick={() => setShowMfa(false)}>
+                            Back to Login
+                        </button>
+                    </form>
+                )}
             </div>
         </div>
     );
