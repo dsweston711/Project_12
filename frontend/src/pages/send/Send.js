@@ -133,6 +133,9 @@ function Send() {
                     <Link to="/marketplace" className="nav-link">Marketplace</Link>
                     <Link to="/send" className="nav-link active">Send</Link>
                     <Link to="/history" className="nav-link">Detailed Wallet</Link>
+                    <Link to="/blockchain" className="nav-link">Block Explorer</Link>
+                    <Link to="/mining" className="nav-link">Mining Center</Link>
+                    <Link to="/about" className="nav-link">About</Link>
                     <button
                         onClick={() => { localStorage.removeItem('token'); window.location.href = '/login'; }}
                         className="nav-link logout-btn"

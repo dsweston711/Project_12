@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import api from '../services/api.js'; // Using our centralized client
+import { Link } from "react-router-dom"; // Added for sidebar navigation
+import api from '../services/api.js'; 
 import './History.css';
 
 function formatDate(value) {
@@ -20,12 +21,14 @@ export default function History({ pageSize = 10 }) {
     totalPages: 0 
   });
 
-  // Check for token to determine if we should even attempt a fetch
   const token = localStorage.getItem('token');
 
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    window.location.href = "/login";
+  };
+
   useEffect(() => {
-    // FIX: If no token exists, do not attempt to fetch data.
-    // This prevents the "Failed to fetch" error from overriding the login message.
     if (!token) return;
 
     const controller = new AbortController();
@@ -68,74 +71,97 @@ export default function History({ pageSize = 10 }) {
   }, [loading, pagination.totalPages, page]);
 
   return (
-    <div className="history-page">
-      <div className="history-card">
-        <div className="history-header">
-          <h1>Transaction History</h1>
-          <p>Track your most recent coin purchases and sales.</p>
-        </div>
+    <div className="dashboard-page"> {/* Added wrapper class from Dashboard */}
+      
+      {/* SIDEBAR INTEGRATION */}
+      <aside className="sidebar">
+        <div className="logo">CrypMart</div>
+        <nav className="nav-links">
+          <Link to="/dashboard" className="nav-link">Dashboard</Link>
+          <Link to="/marketplace" className="nav-link">Marketplace</Link>
+          <Link to="/send" className="nav-link">Send</Link>
+          <Link to="/history" className="nav-link active">Detailed Wallet</Link>
+          <Link to="/blockchain" className="nav-link">Block Explorer</Link>
+          <Link to="/mining" className="nav-link">Mining Center</Link>
+          <Link to="/about" className="nav-link">About</Link>
+          <button
+            onClick={handleLogout}
+            className="nav-link logout-btn"
+            style={{ background: "none", border: "none", textAlign: "left", cursor: "pointer" }}
+          >
+            Log Out
+          </button>
+        </nav>
+      </aside>
 
-        {/* If there is no token, show the Login Message. 
-           Otherwise, show the loading/error/table states.
-        */}
-        {!token ? (
-          <p className="history-empty">Please log in to view your transaction history.</p>
-        ) : (
-          <>
-            {loading && <p className="history-loading">Loading transactions...</p>}
-            {error && <p className="history-error">{error}</p>}
+      <main className="main-content"> {/* Content wrapper from Dashboard */}
+        <div className="history-page">
+          <div className="history-card">
+            <div className="history-header">
+              <h1>Transaction History</h1>
+              <p>Track your most recent coin purchases and sales.</p>
+            </div>
 
-            {!loading && !error && rows.length === 0 && (
-              <p className="history-empty">No transactions yet. Your completed purchases will appear here.</p>
-            )}
-
-            {!loading && !error && rows.length > 0 && (
+            {!token ? (
+              <p className="history-empty">Please log in to view your transaction history.</p>
+            ) : (
               <>
-                <table className="history-table" aria-label="Transaction history table">
-                  <thead>
-                    <tr>
-                      <th>Date</th>
-                      <th>Type</th>
-                      <th>Amount</th>
-                      <th>Price At Time</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((row, idx) => (
-                      <tr key={`${row.timestamp}-${row.type}-${idx}`}>
-                        <td>{formatDate(row.timestamp)}</td>
-                        <td>{row.type}</td>
-                        <td>{row.amount}</td>
-                        <td>{row.priceAtTime}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                {loading && <p className="history-loading">Loading transactions...</p>}
+                {error && <p className="history-error">{error}</p>}
 
-                <div className="history-pagination">
-                  <button 
-                    type="button" 
-                    onClick={() => setPage((prev) => Math.max(1, prev - 1))} 
-                    disabled={!canPrev}
-                  >
-                    Previous
-                  </button>
-                  <span>
-                    Page {pagination.page || page} of {pagination.totalPages || 0}
-                  </span>
-                  <button 
-                    type="button" 
-                    onClick={() => setPage((prev) => prev + 1)} 
-                    disabled={!canNext}
-                  >
-                    Next
-                  </button>
-                </div>
+                {!loading && !error && rows.length === 0 && (
+                  <p className="history-empty">No transactions yet. Your completed purchases will appear here.</p>
+                )}
+
+                {!loading && !error && rows.length > 0 && (
+                  <>
+                    <table className="history-table" aria-label="Transaction history table">
+                      <thead>
+                        <tr>
+                          <th>Date</th>
+                          <th>Type</th>
+                          <th>Amount</th>
+                          <th>Price At Time</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((row, idx) => (
+                          <tr key={`${row.timestamp}-${row.type}-${idx}`}>
+                            <td>{formatDate(row.timestamp)}</td>
+                            <td>{row.type}</td>
+                            <td>{row.amount}</td>
+                            <td>{row.priceAtTime}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+
+                    <div className="history-pagination">
+                      <button 
+                        type="button" 
+                        onClick={() => setPage((prev) => Math.max(1, prev - 1))} 
+                        disabled={!canPrev}
+                      >
+                        Previous
+                      </button>
+                      <span>
+                        Page {pagination.page || page} of {pagination.totalPages || 0}
+                      </span>
+                      <button 
+                        type="button" 
+                        onClick={() => setPage((prev) => prev + 1)} 
+                        disabled={!canNext}
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </>
+                )}
               </>
             )}
-          </>
-        )}
-      </div>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

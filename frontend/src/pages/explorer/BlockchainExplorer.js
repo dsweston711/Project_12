@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom'; // Added Link
 import { getBlockByHash, getBlockByHeight, getBlocks, getChainStatus } from '../../services/blockchainExplorerApi.js';
 import BlockChainDiagram from './BlockChainDiagram.jsx';
 import './BlockchainExplorer.css';
@@ -64,6 +64,12 @@ export default function BlockchainExplorer() {
   // Track the most recently appeared block height for entrance animation
   const [newBlockHeight, setNewBlockHeight] = useState(null);
   const prevMaxHeightRef = useRef(null);
+
+  // Added standard logout handler
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    window.location.href = "/login";
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -370,241 +376,267 @@ export default function BlockchainExplorer() {
   }
 
   return (
-    <div className="explorer-page">
-      <div className="explorer-card">
-        <div className="explorer-header">
-          <div>
-            <h1>Blockchain Explorer</h1>
-            <p>Inspect the current chain status and recent blocks.</p>
-          </div>
-          <div className="explorer-header-actions">
-            <button
-              type="button"
-              className={`explorer-auto-btn ${autoRefresh ? 'explorer-auto-btn-on' : ''}`}
-              onClick={() => setAutoRefresh((enabled) => !enabled)}
-              aria-label={`Auto Refresh: ${autoRefresh ? 'On' : 'Off'}`}
-            >
-              Auto Refresh: {autoRefresh ? 'On' : 'Off'}
-            </button>
-            <button
-              type="button"
-              className="explorer-refresh-btn"
-              onClick={() => setRefreshTick((tick) => tick + 1)}
-              disabled={loading}
-            >
-              {loading ? 'Refreshing...' : 'Refresh'}
-            </button>
-          </div>
-        </div>
+    <div className="dashboard-page"> {/* Added main wrapper */}
+      
+      {/* SIDEBAR INTEGRATION */}
+      <aside className="sidebar">
+        <div className="logo">CrypMart</div>
+        <nav className="nav-links">
+          <Link to="/dashboard" className="nav-link">Dashboard</Link>
+          <Link to="/marketplace" className="nav-link">Marketplace</Link>
+          <Link to="/send" className="nav-link">Send</Link>
+          <Link to="/history" className="nav-link">Detailed Wallet</Link>
+          <Link to="/blockchain" className="nav-link active">Block Explorer</Link>
+          <Link to="/mining" className="nav-link">Mining Center</Link>
+          <Link to="/about" className="nav-link">About</Link>
+          <button
+            onClick={handleLogout}
+            className="nav-link logout-btn"
+            style={{ background: "none", border: "none", textAlign: "left", cursor: "pointer" }}
+          >
+            Log Out
+          </button>
+        </nav>
+      </aside>
 
-        {status && (
-          <section className="explorer-status-grid" aria-label="Chain status summary">
-            <div className="explorer-stat">
-              <span className="explorer-stat-label">Latest Height</span>
-              <strong>{status.latestBlockHeight ?? '-'}</strong>
+      <main className="main-content"> {/* Added main content wrapper */}
+        <div className="explorer-page">
+          <div className="explorer-card">
+            <div className="explorer-header">
+              <div>
+                <h1>Blockchain Explorer</h1>
+                <p>Inspect the current chain status and recent blocks.</p>
+              </div>
+              <div className="explorer-header-actions">
+                <button
+                  type="button"
+                  className={`explorer-auto-btn ${autoRefresh ? 'explorer-auto-btn-on' : ''}`}
+                  onClick={() => setAutoRefresh((enabled) => !enabled)}
+                  aria-label={`Auto Refresh: ${autoRefresh ? 'On' : 'Off'}`}
+                >
+                  Auto Refresh: {autoRefresh ? 'On' : 'Off'}
+                </button>
+                <button
+                  type="button"
+                  className="explorer-refresh-btn"
+                  onClick={() => setRefreshTick((tick) => tick + 1)}
+                  disabled={loading}
+                >
+                  {loading ? 'Refreshing...' : 'Refresh'}
+                </button>
+              </div>
             </div>
-            <div className="explorer-stat">
-              <span className="explorer-stat-label">Total Blocks</span>
-              <strong>{status.totalBlocks ?? 0}</strong>
-            </div>
-            <div className="explorer-stat">
-              <span className="explorer-stat-label">Pending Transactions</span>
-              <strong>{status.pendingTransactions ?? 0}</strong>
-            </div>
-            <div className="explorer-stat explorer-stat-hash">
-              <span className="explorer-stat-label">Latest Hash</span>
-              <strong className="explorer-hash">{shortHash(status.latestBlockHash)}</strong>
-              {renderCopyButton(status.latestBlockHash, 'Copy latest block hash', 'latest-hash', true)}
-            </div>
-          </section>
-        )}
 
-        {/* ── Visual Chain Diagram ── */}
-        {!loading && !error && blocks.length > 0 && (
-          <section aria-label="Chain diagram">
-            <BlockChainDiagram
-              blocks={blocks}
-              selectedHeight={selectedHeight}
-              inspectingHeight={inspectingHeight}
-              onSelectBlock={handleSelectBlock}
-              newBlockHeight={newBlockHeight}
-            />
-          </section>
-        )}
-
-        {loading && <p className="explorer-loading">Loading blockchain data...</p>}
-        {error && <p className="explorer-error">{error}</p>}
-
-        {!loading && !error && (
-          <section>
-            {blocks.length === 0 ? (
-              <p className="explorer-empty">No blocks available.</p>
-            ) : (
-              <>
-                <table className="explorer-table" aria-label="Recent blocks table">
-                  <thead>
-                    <tr>
-                      <th>Height</th>
-                      <th>Hash</th>
-                      <th>Timestamp</th>
-                      <th>Transactions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {blocks.map((block) => (
-                      <tr
-                        key={`${block.blockHeight}-${block.blockHash}`}
-                        className={selectedHeight === block.blockHeight ? 'explorer-row-selected' : ''}
-                      >
-                        <td>{block.blockHeight}</td>
-                        <td>
-                          {renderHashWithCopy(
-                            block.blockHash,
-                            `Copy block hash at height ${block.blockHeight}`,
-                            `row-${block.blockHeight}`
-                          )}
-                        </td>
-                        <td>{formatDate(block.timestamp)}</td>
-                        <td>
-                          {block.transactionCount}
-                          {(() => {
-                            const isInspecting = detailLoading && inspectingHeight === block.blockHeight;
-                            const isSelected = !isInspecting
-                              && selectedHeight === block.blockHeight
-                              && Boolean(blockDetail)
-                              && !detailError;
-                            return (
-                              <button
-                                type="button"
-                                className={`explorer-view-btn ${isInspecting ? 'explorer-view-btn-loading' : ''} ${isSelected ? 'explorer-view-btn-selected' : ''}`}
-                                onClick={() => handleSelectBlock(block.blockHeight)}
-                                disabled={isInspecting}
-                                aria-busy={isInspecting ? 'true' : 'false'}
-                              >
-                                {isInspecting ? 'Inspecting...' : isSelected ? 'Selected' : 'Inspect'}
-                              </button>
-                            );
-                          })()}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-
-                <div className="explorer-pagination">
-                  <button
-                    type="button"
-                    onClick={() => handlePageChange(Math.max(1, page - 1))}
-                    disabled={!canPrev}
-                  >
-                    Previous
-                  </button>
-                  <span>
-                    Page {pagination.page || page} of {pagination.totalPages || 0}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handlePageChange(page + 1)}
-                    disabled={!canNext}
-                  >
-                    Next
-                  </button>
+            {status && (
+              <section className="explorer-status-grid" aria-label="Chain status summary">
+                <div className="explorer-stat">
+                  <span className="explorer-stat-label">Latest Height</span>
+                  <strong>{status.latestBlockHeight ?? '-'}</strong>
                 </div>
-              </>
+                <div className="explorer-stat">
+                  <span className="explorer-stat-label">Total Blocks</span>
+                  <strong>{status.totalBlocks ?? 0}</strong>
+                </div>
+                <div className="explorer-stat">
+                  <span className="explorer-stat-label">Pending Transactions</span>
+                  <strong>{status.pendingTransactions ?? 0}</strong>
+                </div>
+                <div className="explorer-stat explorer-stat-hash">
+                  <span className="explorer-stat-label">Latest Hash</span>
+                  <strong className="explorer-hash">{shortHash(status.latestBlockHash)}</strong>
+                  {renderCopyButton(status.latestBlockHash, 'Copy latest block hash', 'latest-hash', true)}
+                </div>
+              </section>
             )}
-          </section>
-        )}
 
-        <section className="explorer-detail-panel" aria-label="Block inspector">
-          <h2>Block Inspector</h2>
-          <div className="explorer-lookup">
-            <input
-              type="text"
-              value={lookupValue}
-              onChange={(event) => setLookupValue(event.target.value)}
-              placeholder="Enter block height or hash"
-              aria-label="Block lookup input"
-            />
-            <button type="button" onClick={handleLookupByHeight}>Find by Height</button>
-            <button type="button" onClick={handleLookupByHash}>Find by Hash</button>
-            <button
-              type="button"
-              className="explorer-clear-btn"
-              onClick={handleClearInspector}
-              aria-label="Clear inspector"
-            >
-              Clear
-            </button>
-          </div>
+            {/* ── Visual Chain Diagram ── */}
+            {!loading && !error && blocks.length > 0 && (
+              <section aria-label="Chain diagram">
+                <BlockChainDiagram
+                  blocks={blocks}
+                  selectedHeight={selectedHeight}
+                  inspectingHeight={inspectingHeight}
+                  onSelectBlock={handleSelectBlock}
+                  newBlockHeight={newBlockHeight}
+                />
+              </section>
+            )}
 
-          {!selectedHeight && !detailLoading && !detailError && (
-            <p className="explorer-detail-empty">Select a block row to inspect linked transactions.</p>
-          )}
+            {loading && <p className="explorer-loading">Loading blockchain data...</p>}
+            {error && <p className="explorer-error">{error}</p>}
 
-          {detailLoading && <p className="explorer-loading">Loading block detail...</p>}
-          {detailError && <p className="explorer-error">{detailError}</p>}
+            {!loading && !error && (
+              <section>
+                {blocks.length === 0 ? (
+                  <p className="explorer-empty">No blocks available.</p>
+                ) : (
+                  <>
+                    <table className="explorer-table" aria-label="Recent blocks table">
+                      <thead>
+                        <tr>
+                          <th>Height</th>
+                          <th>Hash</th>
+                          <th>Timestamp</th>
+                          <th>Transactions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {blocks.map((block) => (
+                          <tr
+                            key={`${block.blockHeight}-${block.blockHash}`}
+                            className={selectedHeight === block.blockHeight ? 'explorer-row-selected' : ''}
+                          >
+                            <td>{block.blockHeight}</td>
+                            <td>
+                              {renderHashWithCopy(
+                                block.blockHash,
+                                `Copy block hash at height ${block.blockHeight}`,
+                                `row-${block.blockHeight}`
+                              )}
+                            </td>
+                            <td>{formatDate(block.timestamp)}</td>
+                            <td>
+                              {block.transactionCount}
+                              {(() => {
+                                const isInspecting = detailLoading && inspectingHeight === block.blockHeight;
+                                const isSelected = !isInspecting
+                                  && selectedHeight === block.blockHeight
+                                  && Boolean(blockDetail)
+                                  && !detailError;
+                                return (
+                                  <button
+                                    type="button"
+                                    className={`explorer-view-btn ${isInspecting ? 'explorer-view-btn-loading' : ''} ${isSelected ? 'explorer-view-btn-selected' : ''}`}
+                                    onClick={() => handleSelectBlock(block.blockHeight)}
+                                    disabled={isInspecting}
+                                    aria-busy={isInspecting ? 'true' : 'false'}
+                                  >
+                                    {isInspecting ? 'Inspecting...' : isSelected ? 'Selected' : 'Inspect'}
+                                  </button>
+                                );
+                              })()}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
 
-          {blockDetail && !detailLoading && !detailError && (
-            <>
-              <div className="explorer-detail-grid">
-                <div>
-                  <span className="explorer-stat-label">Height</span>
-                  <strong>{blockDetail.blockHeight}</strong>
-                </div>
-                <div>
-                  <span className="explorer-stat-label">Status</span>
-                  <strong>{blockDetail.status}</strong>
-                </div>
-                <div className="explorer-stat-hash">
-                  <span className="explorer-stat-label">Hash</span>
-                  <strong className="explorer-hash">{shortHash(blockDetail.blockHash)}</strong>
-                  {renderCopyButton(blockDetail.blockHash, 'Copy selected block hash', 'detail-hash', true)}
-                </div>
-                <div className="explorer-stat-hash">
-                  <span className="explorer-stat-label">Previous Hash</span>
-                  <strong className="explorer-hash">{shortHash(blockDetail.previousHash)}</strong>
-                  {renderCopyButton(blockDetail.previousHash, 'Copy previous block hash', 'detail-prev-hash', true)}
-                </div>
+                    <div className="explorer-pagination">
+                      <button
+                        type="button"
+                        onClick={() => handlePageChange(Math.max(1, page - 1))}
+                        disabled={!canPrev}
+                      >
+                        Previous
+                      </button>
+                      <span>
+                        Page {pagination.page || page} of {pagination.totalPages || 0}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handlePageChange(page + 1)}
+                        disabled={!canNext}
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </>
+                )}
+              </section>
+            )}
+
+            <section className="explorer-detail-panel" aria-label="Block inspector">
+              <h2>Block Inspector</h2>
+              <div className="explorer-lookup">
+                <input
+                  type="text"
+                  value={lookupValue}
+                  onChange={(event) => setLookupValue(event.target.value)}
+                  placeholder="Enter block height or hash"
+                  aria-label="Block lookup input"
+                />
+                <button type="button" onClick={handleLookupByHeight}>Find by Height</button>
+                <button type="button" onClick={handleLookupByHash}>Find by Hash</button>
+                <button
+                  type="button"
+                  className="explorer-clear-btn"
+                  onClick={handleClearInspector}
+                  aria-label="Clear inspector"
+                >
+                  Clear
+                </button>
               </div>
 
-              {Array.isArray(blockDetail.transactions) && blockDetail.transactions.length > 0 ? (
-                <table className="explorer-table" aria-label="Linked transactions table">
-                  <thead>
-                    <tr>
-                      <th>Tx Hash</th>
-                      <th>Sender</th>
-                      <th>Receiver</th>
-                      <th>Amount</th>
-                      <th>Fee</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {blockDetail.transactions.map((tx) => (
-                      <tr key={tx.transactionHash || tx.id}>
-                        <td>
-                          {renderHashWithCopy(
-                            tx.transactionHash,
-                            `Copy transaction hash ${tx.id ?? tx.transactionHash}`,
-                            `tx-${tx.id ?? tx.transactionHash}`
-                          )}
-                        </td>
-                        <td>{renderAddress(tx.senderAddress)}</td>
-                        <td>{renderAddress(tx.receiverAddress)}</td>
-                        <td>{tx.amount ?? '-'}</td>
-                        <td>{tx.fee ?? '-'}</td>
-                        <td>{tx.status || '-'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ) : (
-                <p className="explorer-detail-empty">This block has no linked transactions.</p>
+              {!selectedHeight && !detailLoading && !detailError && (
+                <p className="explorer-detail-empty">Select a block row to inspect linked transactions.</p>
               )}
-            </>
-          )}
-        </section>
-      </div>
+
+              {detailLoading && <p className="explorer-loading">Loading block detail...</p>}
+              {detailError && <p className="explorer-error">{detailError}</p>}
+
+              {blockDetail && !detailLoading && !detailError && (
+                <>
+                  <div className="explorer-detail-grid">
+                    <div>
+                      <span className="explorer-stat-label">Height</span>
+                      <strong>{blockDetail.blockHeight}</strong>
+                    </div>
+                    <div>
+                      <span className="explorer-stat-label">Status</span>
+                      <strong>{blockDetail.status}</strong>
+                    </div>
+                    <div className="explorer-stat-hash">
+                      <span className="explorer-stat-label">Hash</span>
+                      <strong className="explorer-hash">{shortHash(blockDetail.blockHash)}</strong>
+                      {renderCopyButton(blockDetail.blockHash, 'Copy selected block hash', 'detail-hash', true)}
+                    </div>
+                    <div className="explorer-stat-hash">
+                      <span className="explorer-stat-label">Previous Hash</span>
+                      <strong className="explorer-hash">{shortHash(blockDetail.previousHash)}</strong>
+                      {renderCopyButton(blockDetail.previousHash, 'Copy previous block hash', 'detail-prev-hash', true)}
+                    </div>
+                  </div>
+
+                  {Array.isArray(blockDetail.transactions) && blockDetail.transactions.length > 0 ? (
+                    <table className="explorer-table" aria-label="Linked transactions table">
+                      <thead>
+                        <tr>
+                          <th>Tx Hash</th>
+                          <th>Sender</th>
+                          <th>Receiver</th>
+                          <th>Amount</th>
+                          <th>Fee</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {blockDetail.transactions.map((tx) => (
+                          <tr key={tx.transactionHash || tx.id}>
+                            <td>
+                              {renderHashWithCopy(
+                                tx.transactionHash,
+                                `Copy transaction hash ${tx.id ?? tx.transactionHash}`,
+                                `tx-${tx.id ?? tx.transactionHash}`
+                              )}
+                            </td>
+                            <td>{renderAddress(tx.senderAddress)}</td>
+                            <td>{renderAddress(tx.receiverAddress)}</td>
+                            <td>{tx.amount ?? '-'}</td>
+                            <td>{tx.fee ?? '-'}</td>
+                            <td>{tx.status || '-'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  ) : (
+                    <p className="explorer-detail-empty">This block has no linked transactions.</p>
+                  )}
+                </>
+              )}
+            </section>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

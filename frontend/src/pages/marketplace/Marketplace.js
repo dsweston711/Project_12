@@ -291,7 +291,8 @@ export default function Marketplace() {
           <Link to="/send" className="nav-link">Send</Link>
           <Link to="/history" className="nav-link">Detailed Wallet</Link>
           <Link to="/blockchain" className="nav-link">Block Explorer</Link>
-          <Link to="/mining" className="nav-link">Mining</Link>
+          <Link to="/mining" className="nav-link">Mining Center</Link>
+          <Link to="/about" className="nav-link">About</Link>
           <button
             onClick={handleLogout}
             className="nav-link logout-btn"
