@@ -4,6 +4,7 @@ import { registerUser } from '../services/api.js';
 import '../Login.css';
 
 function Register() {
+    const apiBaseUrl = process.env.REACT_APP_API_URL ?? 'http://localhost:8080';
     const [formData, setFormData] = useState({
         username: '',
         email: '',
@@ -15,12 +16,44 @@ function Register() {
     const [otpAuthUri, setOtpAuthUri] = useState(null);
     const navigate = useNavigate();
 
+    const extractRegistrationError = (err) => {
+        const status = err?.response?.status;
+        const data = err?.response?.data;
+
+        if (typeof data === 'string' && data.trim()) {
+            return data;
+        }
+
+        if (data?.message) {
+            return data.message;
+        }
+
+        if (status === 409) {
+            return 'That username or email is already in use.';
+        }
+
+        if (status === 429) {
+            const retryAfter = data?.retryAfterSeconds || err?.response?.headers?.['retry-after'];
+            return retryAfter
+                ? `Too many registration attempts. Try again in ${retryAfter} seconds.`
+                : 'Too many registration attempts. Please try again shortly.';
+        }
+
+        if (err?.code === 'ERR_NETWORK' || !err?.response) {
+            return `Cannot reach backend at ${apiBaseUrl}. Start the backend and try again.`;
+        }
+
+        return 'Registration failed. Please try again.';
+    };
+
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
     const validate = () => {
-        const { username, email, password, confirmPassword } = formData;
+        const username = formData.username.trim();
+        const email = formData.email.trim();
+        const { password, confirmPassword } = formData;
 
         if (!username || !email || !password || !confirmPassword) {
             return 'All fields are required.';
@@ -59,8 +92,8 @@ function Register() {
         setLoading(true);
         try {
             const data = await registerUser({
-                username: formData.username,
-                email: formData.email,
+                username: formData.username.trim(),
+                email: formData.email.trim(),
                 password: formData.password,
             });
 
@@ -71,8 +104,7 @@ function Register() {
                 navigate('/login');
             }
         } catch (err) {
-            const message = err.response?.data?.message || 'Registration failed. Please try again.';
-            setError(message);
+            setError(extractRegistrationError(err));
         } finally {
             setLoading(false);
         }

@@ -1,9 +1,9 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute.js';
+import AuthenticatedLayout from './components/AuthenticatedLayout.js';
 
 // Import pages from the /pages folder
-import Landing from './pages/Landing.js';
 import Login from './pages/Login.js';
 import LoginVerify from './pages/LoginVerify.js';
 import Register from './pages/Register.js';
@@ -25,53 +25,24 @@ function App() {
     <Router>
       <Routes>
         {/* Public Routes */}
-        <Route path="/" element={<Landing />} />
+        <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/error" element={<ErrorPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/login/verify" element={<LoginVerify />} />
         <Route path="/register" element={<Register />} />
 
         {/* Protected Routes */}
-        <Route path="/dashboard" element={
-          <ProtectedRoute><Dashboard /></ProtectedRoute>
-        } />
-
-        {/* Mining Route */}
-        <Route path="/mining" element={
-          <ProtectedRoute><Mining /></ProtectedRoute>
-        } />
-
-        {/* Marketplace Routes */}
-        <Route path="/marketplace" element={
-          <ProtectedRoute><Marketplace /></ProtectedRoute>
-        } />
-
-        {/* Route for creating a new listing */}
-        <Route path="/marketplace/new" element={
-          <ProtectedRoute><CreateListing /></ProtectedRoute>
-        } />
-
-        {/* Route for editing an owned listing */}
-        <Route path="/marketplace/:id/edit" element={
-          <ProtectedRoute><EditListing /></ProtectedRoute>
-        } />
-
-        {/* Dynamic Route for viewing/buying a specific listing */}
-        <Route path="/marketplace/:id" element={
-          <ProtectedRoute><ListingDetail /></ProtectedRoute>
-        } />
-
-        <Route path="/send" element={
-          <ProtectedRoute><Send /></ProtectedRoute>
-        } />
-        
-        <Route path="/history" element={
-          <ProtectedRoute><History /></ProtectedRoute>
-        } />
-        
-        <Route path="/blockchain" element={
-          <ProtectedRoute><BlockchainExplorer /></ProtectedRoute>
-        } />
+        <Route element={<ProtectedRoute><AuthenticatedLayout /></ProtectedRoute>}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/mining" element={<Mining />} />
+          <Route path="/marketplace" element={<Marketplace />} />
+          <Route path="/marketplace/new" element={<CreateListing />} />
+          <Route path="/marketplace/:id/edit" element={<EditListing />} />
+          <Route path="/marketplace/:id" element={<ListingDetail />} />
+          <Route path="/send" element={<Send />} />
+          <Route path="/history" element={<History />} />
+          <Route path="/blockchain" element={<BlockchainExplorer />} />
+        </Route>
       </Routes>
     </Router>
   );

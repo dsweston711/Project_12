@@ -126,25 +126,8 @@ function Send() {
 
     return (
         <div className="send-page">
-            <aside className="sidebar">
-                <div className="logo">CrypMart</div>
-                <nav className="nav-links">
-                    <Link to="/dashboard" className="nav-link">Dashboard</Link>
-                    <Link to="/marketplace" className="nav-link">Marketplace</Link>
-                    <Link to="/send" className="nav-link active">Send</Link>
-                    <Link to="/history" className="nav-link">Detailed Wallet</Link>
-                    <button
-                        onClick={() => { localStorage.removeItem('token'); window.location.href = '/login'; }}
-                        className="nav-link logout-btn"
-                        style={{ background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer' }}
-                    >
-                        Log Out
-                    </button>
-                </nav>
-            </aside>
-
-            <main className="main-content">
-                <header className="header">
+            <main className="send-main-content">
+                <header className="send-header">
                     <h1>Send TimeCoin</h1>
                 </header>
 

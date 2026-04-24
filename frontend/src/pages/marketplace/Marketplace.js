@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "../../services/api.js";
 import "./Marketplace.css";
 
@@ -183,11 +183,6 @@ export default function Marketplace() {
     }
   }
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    window.location.href = "/login";
-  };
-
   const isMine = (listing) => currentUserId != null && listing.sellerId === currentUserId;
 
   // Parse price-range bounds once. NaN means "no bound on this side".
@@ -282,26 +277,6 @@ export default function Marketplace() {
 
   return (
     <div className="marketplace-page">
-      {/* sidebar — mirrors the Dashboard for cross-page navigation */}
-      <aside className="sidebar">
-        <div className="logo">CrypMart</div>
-        <nav className="nav-links">
-          <Link to="/dashboard" className="nav-link">Dashboard</Link>
-          <Link to="/marketplace" className="nav-link active">Marketplace</Link>
-          <Link to="/send" className="nav-link">Send</Link>
-          <Link to="/history" className="nav-link">Detailed Wallet</Link>
-          <Link to="/blockchain" className="nav-link">Block Explorer</Link>
-          <Link to="/mining" className="nav-link">Mining</Link>
-          <button
-            onClick={handleLogout}
-            className="nav-link logout-btn"
-            style={{ background: "none", border: "none", textAlign: "left", cursor: "pointer" }}
-          >
-            Log Out
-          </button>
-        </nav>
-      </aside>
-
       <main className="marketplace-main">
         <div className="marketplace-card">
           <header className="marketplace-header">
