@@ -1,8 +1,18 @@
 .send-page {
-    display: flex;
-    min-height: 100vh;
     background-color: #0f1724;
     color: #e0e0e0;
+}
+
+.send-main-content {
+    flex: 1;
+    padding: 40px;
+    overflow-y: auto;
+}
+
+.send-header h1 {
+    margin: 0 0 30px;
+    font-size: 32px;
+    color: #ffffff;
 }
 
 .send-card {

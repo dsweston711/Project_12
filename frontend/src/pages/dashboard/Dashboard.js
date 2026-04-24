@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from "react";
-import { Link } from "react-router-dom";
 import api from "../../services/api.js";
 import "./Dashboard.css";
 
@@ -254,33 +253,8 @@ function Dashboard() {
         );
     };
 
-    const handleLogout = () => {
-        localStorage.removeItem("token");
-        window.location.href = "/login";
-    };
-
     return (
         <div className="dashboard-page">
-            {/* Sidebar — issue #114: links to all pages, active highlight */}
-            <aside className="sidebar">
-                <div className="logo">CrypMart</div>
-                <nav className="nav-links">
-                    <Link to="/dashboard" className="nav-link active">Dashboard</Link>
-                    <Link to="/marketplace" className="nav-link">Marketplace</Link>
-                    <Link to="/send" className="nav-link">Send</Link>
-                    <Link to="/history" className="nav-link">Detailed Wallet</Link>
-                    <Link to="/blockchain" className="nav-link">Block Explorer</Link>
-                    <Link to="/about" className="nav-link">About</Link>
-                    <button
-                        onClick={handleLogout}
-                        className="nav-link logout-btn"
-                        style={{ background: "none", border: "none", textAlign: "left", cursor: "pointer" }}
-                    >
-                        Log Out
-                    </button>
-                </nav>
-            </aside>
-
             <main className="main-content">
                 <header className="header">
                     <h1>Welcome back</h1>
