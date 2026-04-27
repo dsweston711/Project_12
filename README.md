@@ -284,69 +284,6 @@ classDiagram
         +LocalDateTime createdAt
     }
 
-    class UserService {
-        +register()
-        +registerWithWallet()
-        +login()
-    }
-
-    class WalletService {
-        +getWalletByUserId()
-        +getWalletByAddress()
-        +createWalletForUser()
-        +ensureWalletIdentity()
-    }
-
-    class ListingService {
-        +createListing()
-        +getListings()
-        +getListingById()
-        +updateListing()
-        +deleteListing()
-        +purchaseListing()
-    }
-
-    class TransactionService {
-        +createTransaction()
-        +createMarketplaceTransaction()
-        +findByHash()
-        +updateStatus()
-        +linkToBlock()
-        +generateTransactionHash()
-    }
-
-    class TransactionValidationService {
-        +validateBalance()
-    }
-
-    class BalanceService {
-        +getBalance()
-    }
-
-    class MempoolService {
-        +enqueueValidatedTransaction()
-        +getPendingTransactions()
-        +confirmTransactions()
-    }
-
-    class BlockService {
-        +createGenesisBlock()
-        +createBlock()
-        +generateBlockHash()
-    }
-
-    class BlockAssemblerService {
-        +assembleAndCommit()
-    }
-
-    class PurchaseService {
-        +purchaseCoin()
-    }
-
-    class CoinService {
-        +getCurrentCoin()
-    }
-
     User "1" --> "1" Wallet : owns
     User "1" --> "0..*" Listing : creates
     Wallet "1" --> "0..*" Transaction : sends/receives
@@ -355,21 +292,6 @@ classDiagram
     Block "1" --> "0..*" BlockTransaction : contains
     Transaction "1" --> "0..*" BlockTransaction : included in
     Transaction "0..*" --> "1" Block : confirmed in
-
-    UserService --> User : manages
-    UserService --> WalletService : delegates to
-    WalletService --> Wallet : manages
-    ListingService --> Listing : manages
-    ListingService --> TransactionValidationService : validates with
-    TransactionService --> MempoolService : delegates to
-    TransactionValidationService --> BalanceService : checks balance via
-    MempoolService --> TransactionValidationService : validates with
-    BlockAssemblerService --> MempoolService : pulls pending from
-    BlockAssemblerService --> BlockService : delegates to
-    BlockService --> Block : manages
-    PurchaseService --> Coin : reads
-    PurchaseService --> Wallet : updates
-    CoinService --> Coin : manages
 ```
 
 #### Flowchart
