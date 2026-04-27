@@ -57,14 +57,16 @@ By using time as the main unit of value in our system, we are effectively buying
 
 | Layer | Technology |
 |---|---|
-| Frontend | React.js |
+| Frontend | React 19 (Create React App / React Scripts) |
 | Backend | Java 21 with Spring Boot 4.0.2 |
 | Database | MySQL 8.0 (Dockerized) |
+| Test Database | H2 (in-memory) |
 | Authentication | JWT via `jjwt` 0.13.0, BCrypt password hashing |
-| Security | Spring Security |
+| Security | Spring Security, Bucket4j (rate limiting) |
 | ORM | Hibernate / Spring Data JPA |
-| Build Tool | Gradle |
-| Testing | JUnit 5 + Mockito |
+| Build Tool | Gradle (backend), npm (frontend) |
+| Containerization | Docker & Docker Compose |
+| Testing | JUnit 5 + Mockito (backend), Jest + React Testing Library (frontend) |
 
 ```mermaid
 flowchart RL
@@ -410,6 +412,16 @@ graph TD;
 
     BuyCoin --> UpdateWallet[Update Wallet Balance]
     UpdateWallet --> Dashboard
+
+    Dashboard -->|Mine TimeCoin| MiningCenter[Visit Mining Center]
+    MiningCenter --> ClickMint[Click MINT TIME]
+    ClickMint --> CooldownCheck{Cooldown Active?}
+    CooldownCheck -->|Yes| MiningCenter
+    CooldownCheck -->|No| BufferClick[Buffer Click in Accumulator]
+    BufferClick --> MiningCenter
+    BufferClick -.->|Scheduled flush| CoinbaseTx[Coinbase Transaction Created]
+    CoinbaseTx --> BalanceUpdated([Miner Balance Updated])
+    BalanceUpdated --> Dashboard
 ```
 
 #### Behavior
