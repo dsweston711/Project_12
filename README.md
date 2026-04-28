@@ -16,28 +16,35 @@ Also, be sure to check out the Wiki for information on how to maintain your team
 
 ## Key Features of *TimeCoin*
 
-- **Student Accounts**
-  - Secure login & registration
-  - Wallet with TimeCoin balance
-  - Transaction history
+- **Accounts & Authentication**
+  - Secure registration and login
+  - Mandatory two-factor authentication (TOTP via Google Authenticator / Authy)
+  - JWT-secured sessions
+
+- **Wallet & Dashboard**
+  - Available, staked, and total TimeCoin balance
+  - 30-day coin price history chart
+  - Stake and unstake TimeCoins
+  - Recent transaction summary with status badges
 
 - **Service Marketplace**
-  - Post a service with description and price
-  - Browse available services
-  - Filter/search by category
+  - Post, edit, and remove listings (title, description, price, category, image)
+  - Browse active listings with filters: category, price range, keyword search, and sort order
+  - Purchase listings with real-time balance validation and confirmation modal
 
-- **Time-Based Currency**
-  - Earn TimeCoins by providing services
-  - Spend TimeCoins to receive services
-  - Track all transfers transparently
+- **Coin Economy**
+  - Buy and sell TimeCoin directly on the marketplace
+  - Peer-to-peer transfers with optional memo and network fee
 
-- **Transaction System**
-  - Peer-to-peer coin transfers
-  - Service completion confirmation
+- **Mining**
+  - Click-based coin minting with a 10-second cooldown
+  - Clicks are batched and flushed into coinbase transactions on a scheduled interval
+  - Supply-based halving reduces rewards as circulating supply grows
 
-- **Rating and Feedback**
-  - Review service providers
-  - Build trust on the platform
+- **Blockchain & Block Explorer**
+  - Transactions are confirmed into blocks via the block assembler
+  - Browse blocks and inspect linked transactions by block height or hash
+  - Full paginated transaction history per wallet
 
 ### Customer
 
