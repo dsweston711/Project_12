@@ -104,10 +104,11 @@ title: TimeCoin Database Overview
 erDiagram
     users ||--|| wallets : owns
     users ||--o{ listings : creates
+    users ||--o{ refresh_tokens : has
     wallets ||--o| validators : "can register as"
     wallets ||--o{ staking_events : logs
+    wallets ||--o| mining_accumulator : tracks
     blocks ||--o{ transactions : confirms
-
     blocks ||--o{ block_transactions : contains
     transactions ||--o{ block_transactions : maps
 
@@ -116,6 +117,8 @@ erDiagram
         string username
         string email
         string password_hash
+        string two_factor_secret
+        boolean two_factor_enabled
         timestamp created_at
     }
 
@@ -134,6 +137,12 @@ erDiagram
         decimal circulating_supply
         decimal current_price
         timestamp updated_at
+    }
+
+    price_history {
+        int id PK
+        decimal price
+        timestamp recorded_at
     }
 
     listings {
@@ -198,6 +207,21 @@ erDiagram
         enum event_type
         decimal amount
         timestamp created_at
+    }
+
+    refresh_tokens {
+        int id PK
+        string token
+        int user_id FK
+        timestamp expires_at
+        timestamp created_at
+    }
+
+    mining_accumulator {
+        string wallet_address PK
+        int click_count
+        timestamp window_start
+        timestamp last_mined_at
     }
 ```
 
