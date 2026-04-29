@@ -12,32 +12,39 @@ Also, be sure to check out the Wiki for information on how to maintain your team
 
 <!--A one paragraph summary of what the software will do.-->
 
-*TimeCoin* is a time-based cryptocurrency platform designed for UW-Madison students to exchange services within their campus community. Students can register for an account, receive a TimeCoin wallet, and use the service marketplace to post or purchase offerings such as tutoring, coding help, or other skills. Transactions are recorded on a lightweight blockchain ledger; each transfer is hashed, grouped into blocks, and committed to the chain. The platform handles user authentication via JWT, peer-to-peer coin transfers between wallets, and a full marketplace purchase flow backed by balance validation and atomic transactions.
+*TimeCoin* is a time-based cryptocurrency platform designed for UW-Madison students to exchange services within their campus community. Students register for an account secured with mandatory two-factor authentication, receive a TimeCoin wallet, and access a service marketplace to post or purchase offerings such as tutoring, coding help, or other skills. Coin balances are derived from a blockchain ledger in which each transfer is hashed, grouped into blocks by a scheduled block assembler, and committed to the chain. The platform supports peer-to-peer transfers, marketplace purchases, click-based coin mining with supply-based halving, and a staking system for wallet validators.
 
 ## Key Features of *TimeCoin*
 
-- **Student Accounts**
-  - Secure login & registration
-  - Wallet with TimeCoin balance
-  - Transaction history
+- **Accounts & Authentication**
+  - Secure registration and login
+  - Mandatory two-factor authentication (TOTP via Google Authenticator / Authy)
+  - JWT-secured sessions
+
+- **Wallet & Dashboard**
+  - Available, staked, and total TimeCoin balance
+  - 30-day coin price history chart
+  - Stake and unstake TimeCoins
+  - Recent transaction summary with status badges
 
 - **Service Marketplace**
-  - Post a service with description and price
-  - Browse available services
-  - Filter/search by category
+  - Post, edit, and remove listings (title, description, price, category, image)
+  - Browse active listings with filters: category, price range, keyword search, and sort order
+  - Purchase listings with real-time balance validation and confirmation modal
 
-- **Time-Based Currency**
-  - Earn TimeCoins by providing services
-  - Spend TimeCoins to receive services
-  - Track all transfers transparently
+- **Coin Economy**
+  - Buy and sell TimeCoin directly on the marketplace
+  - Peer-to-peer transfers with optional memo and network fee
 
-- **Transaction System**
-  - Peer-to-peer coin transfers
-  - Service completion confirmation
+- **Mining**
+  - Click-based coin minting with a 10-second cooldown
+  - Clicks are batched and flushed into coinbase transactions on a scheduled interval
+  - Supply-based halving reduces rewards as circulating supply grows
 
-- **Rating and Feedback**
-  - Review service providers
-  - Build trust on the platform
+- **Blockchain & Block Explorer**
+  - Transactions are confirmed into blocks via the block assembler
+  - Browse blocks and inspect linked transactions by block height or hash
+  - Full paginated transaction history per wallet
 
 ### Customer
 
@@ -57,30 +64,34 @@ By using time as the main unit of value in our system, we are effectively buying
 
 | Layer | Technology |
 |---|---|
-| Frontend | React.js |
+| Frontend | React 19 (Create React App / React Scripts) |
 | Backend | Java 21 with Spring Boot 4.0.2 |
 | Database | MySQL 8.0 (Dockerized) |
+| Test Database | H2 (in-memory) |
 | Authentication | JWT via `jjwt` 0.13.0, BCrypt password hashing |
-| Security | Spring Security |
+| Security | Spring Security, Bucket4j (rate limiting) |
 | ORM | Hibernate / Spring Data JPA |
-| Build Tool | Gradle |
-| Testing | JUnit 5 + Mockito |
+| Build Tool | Gradle (backend), npm (frontend) |
+| Containerization | Docker & Docker Compose |
+| Testing | JUnit 5 + Mockito (backend), Jest + React Testing Library (frontend) |
 
 ```mermaid
 flowchart RL
-subgraph Front End
-	A(Javascript: React/Node)
-end
-	
-subgraph Back End
-	B(Java: SpringBoot)
-end
-	
-subgraph Database
-	C[(MySQL)]
+subgraph Docker Compose
+    subgraph Front End
+        A(React 19)
+    end
+
+    subgraph Back End
+        B(Java 21 / Spring Boot 4.0.2)
+    end
+
+    subgraph Database
+        C[(MySQL 8.0)]
+    end
 end
 
-A <-->|"REST API"| B
+A <-->|"REST API (JWT)"| B
 B <--> C
 ```
 
@@ -95,10 +106,11 @@ title: TimeCoin Database Overview
 erDiagram
     users ||--|| wallets : owns
     users ||--o{ listings : creates
+    users ||--o{ refresh_tokens : has
     wallets ||--o| validators : "can register as"
     wallets ||--o{ staking_events : logs
+    wallets ||--o| mining_accumulator : tracks
     blocks ||--o{ transactions : confirms
-
     blocks ||--o{ block_transactions : contains
     transactions ||--o{ block_transactions : maps
 
@@ -107,6 +119,8 @@ erDiagram
         string username
         string email
         string password_hash
+        string two_factor_secret
+        boolean two_factor_enabled
         timestamp created_at
     }
 
@@ -125,6 +139,12 @@ erDiagram
         decimal circulating_supply
         decimal current_price
         timestamp updated_at
+    }
+
+    price_history {
+        int id PK
+        decimal price
+        timestamp recorded_at
     }
 
     listings {
@@ -189,6 +209,21 @@ erDiagram
         enum event_type
         decimal amount
         timestamp created_at
+    }
+
+    refresh_tokens {
+        int id PK
+        string token
+        int user_id FK
+        timestamp expires_at
+        timestamp created_at
+    }
+
+    mining_accumulator {
+        string wallet_address PK
+        int click_count
+        timestamp window_start
+        timestamp last_mined_at
     }
 ```
 
@@ -282,69 +317,6 @@ classDiagram
         +LocalDateTime createdAt
     }
 
-    class UserService {
-        +register()
-        +registerWithWallet()
-        +login()
-    }
-
-    class WalletService {
-        +getWalletByUserId()
-        +getWalletByAddress()
-        +createWalletForUser()
-        +ensureWalletIdentity()
-    }
-
-    class ListingService {
-        +createListing()
-        +getListings()
-        +getListingById()
-        +updateListing()
-        +deleteListing()
-        +purchaseListing()
-    }
-
-    class TransactionService {
-        +createTransaction()
-        +createMarketplaceTransaction()
-        +findByHash()
-        +updateStatus()
-        +linkToBlock()
-        +generateTransactionHash()
-    }
-
-    class TransactionValidationService {
-        +validateBalance()
-    }
-
-    class BalanceService {
-        +getBalance()
-    }
-
-    class MempoolService {
-        +enqueueValidatedTransaction()
-        +getPendingTransactions()
-        +confirmTransactions()
-    }
-
-    class BlockService {
-        +createGenesisBlock()
-        +createBlock()
-        +generateBlockHash()
-    }
-
-    class BlockAssemblerService {
-        +assembleAndCommit()
-    }
-
-    class PurchaseService {
-        +purchaseCoin()
-    }
-
-    class CoinService {
-        +getCurrentCoin()
-    }
-
     User "1" --> "1" Wallet : owns
     User "1" --> "0..*" Listing : creates
     Wallet "1" --> "0..*" Transaction : sends/receives
@@ -353,21 +325,6 @@ classDiagram
     Block "1" --> "0..*" BlockTransaction : contains
     Transaction "1" --> "0..*" BlockTransaction : included in
     Transaction "0..*" --> "1" Block : confirmed in
-
-    UserService --> User : manages
-    UserService --> WalletService : delegates to
-    WalletService --> Wallet : manages
-    ListingService --> Listing : manages
-    ListingService --> TransactionValidationService : validates with
-    TransactionService --> MempoolService : delegates to
-    TransactionValidationService --> BalanceService : checks balance via
-    MempoolService --> TransactionValidationService : validates with
-    BlockAssemblerService --> MempoolService : pulls pending from
-    BlockAssemblerService --> BlockService : delegates to
-    BlockService --> Block : manages
-    PurchaseService --> Coin : reads
-    PurchaseService --> Wallet : updates
-    CoinService --> Coin : manages
 ```
 
 #### Flowchart
@@ -410,6 +367,16 @@ graph TD;
 
     BuyCoin --> UpdateWallet[Update Wallet Balance]
     UpdateWallet --> Dashboard
+
+    Dashboard -->|Mine TimeCoin| MiningCenter[Visit Mining Center]
+    MiningCenter --> ClickMint[Click MINT TIME]
+    ClickMint --> CooldownCheck{Cooldown Active?}
+    CooldownCheck -->|Yes| MiningCenter
+    CooldownCheck -->|No| BufferClick[Buffer Click in Accumulator]
+    BufferClick --> MiningCenter
+    BufferClick -.->|Scheduled flush| CoinbaseTx[Coinbase Transaction Created]
+    CoinbaseTx --> BalanceUpdated([Miner Balance Updated])
+    BalanceUpdated --> Dashboard
 ```
 
 #### Behavior
@@ -418,15 +385,14 @@ graph TD;
 ---
 title: State Diagram - TimeCoin
 ---
-stateDiagram
-    [*] --> Ready
-    Ready --> Pending : purchase initiated
-    Pending --> Failed : insufficient funds
-    Pending --> Processing : balance validated
-    Processing --> Completed : wallets updated
-    Processing --> Failed : system error
-    Failed --> Ready : retry
-    Completed --> Ready : new transaction
+stateDiagram-v2
+    [*] --> Validating : transaction submitted
+    Validating --> Rejected : insufficient funds
+    Validating --> Pending : validation passed
+    Pending --> Confirmed : assembled into block
+    Pending --> Rejected : assembly error
+    Confirmed --> [*]
+    Rejected --> [*]
 ```
 
 #### Sequence Diagram
@@ -439,13 +405,15 @@ sequenceDiagram
     participant A as AuthFilter
     participant LS as ListingService
     participant TVS as TransactionValidationService
-    participant W as Wallet
+    participant BS as BalanceService
+    participant TS as TransactionService
+    participant MS as MempoolService
     participant DB as Database
 
     U->>F: Click "Purchase"
     F->>B: POST /api/listings/{id}/purchase
     B->>A: Validate JWT
-    
+
     alt Invalid or missing JWT
         A-->>F: 401 Unauthorized
         F-->>U: Show "Unauthorized"
@@ -453,27 +421,30 @@ sequenceDiagram
         A-->>B: Extract userId from token
         B->>LS: purchaseListing(listingId, buyerUserId)
         LS->>DB: Load listing
-        
-        alt Listing not ACTIVE
-            LS-->>B: IllegalStateException
+
+        alt Listing not ACTIVE or self-purchase
+            LS-->>B: 400 Bad Request
             B-->>F: 400 Bad Request
             F-->>U: Show error
         else Listing ACTIVE
             LS->>DB: Load buyer wallet
             LS->>TVS: validateBalance(address, price, fee)
-            TVS->>DB: Sum confirmed transactions
-            
+            TVS->>BS: getSpendableBalance(address)
+            BS->>DB: Sum confirmed transactions, deduct pending outgoing
+            BS-->>TVS: spendable balance
+            TVS-->>LS: valid or InsufficientFundsException
+
             alt Insufficient funds
-                TVS-->>LS: InsufficientFundsException
                 LS-->>B: 400 Bad Request
                 B-->>F: 400 Bad Request
                 F-->>U: Show "Insufficient Funds"
             else Sufficient funds
                 LS->>DB: Load seller wallet
-                LS->>W: Debit buyer wallet
-                LS->>W: Credit seller wallet
-                W->>DB: Save both wallets
-                LS->>DB: Save PENDING transaction
+                LS->>TS: createMarketplaceTransaction(buyer, seller, amount)
+                TS->>MS: enqueueValidatedTransaction(transaction)
+                MS->>DB: Save PENDING transaction
+                MS-->>TS: saved transaction
+                TS-->>LS: transaction hash
                 LS->>DB: Mark listing as SOLD
                 LS-->>B: Return transaction hash
                 B-->>F: 200 OK with tx hash
