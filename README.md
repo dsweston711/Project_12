@@ -77,19 +77,21 @@ By using time as the main unit of value in our system, we are effectively buying
 
 ```mermaid
 flowchart RL
-subgraph Front End
-	A(Javascript: React/Node)
-end
-	
-subgraph Back End
-	B(Java: SpringBoot)
-end
-	
-subgraph Database
-	C[(MySQL)]
+subgraph Docker Compose
+    subgraph Front End
+        A(React 19)
+    end
+
+    subgraph Back End
+        B(Java 21 / Spring Boot 4.0.2)
+    end
+
+    subgraph Database
+        C[(MySQL 8.0)]
+    end
 end
 
-A <-->|"REST API"| B
+A <-->|"REST API (JWT)"| B
 B <--> C
 ```
 
@@ -404,13 +406,15 @@ sequenceDiagram
     participant A as AuthFilter
     participant LS as ListingService
     participant TVS as TransactionValidationService
-    participant W as Wallet
+    participant BS as BalanceService
+    participant TS as TransactionService
+    participant MS as MempoolService
     participant DB as Database
 
     U->>F: Click "Purchase"
     F->>B: POST /api/listings/{id}/purchase
     B->>A: Validate JWT
-    
+
     alt Invalid or missing JWT
         A-->>F: 401 Unauthorized
         F-->>U: Show "Unauthorized"
@@ -418,27 +422,30 @@ sequenceDiagram
         A-->>B: Extract userId from token
         B->>LS: purchaseListing(listingId, buyerUserId)
         LS->>DB: Load listing
-        
-        alt Listing not ACTIVE
-            LS-->>B: IllegalStateException
+
+        alt Listing not ACTIVE or self-purchase
+            LS-->>B: 400 Bad Request
             B-->>F: 400 Bad Request
             F-->>U: Show error
         else Listing ACTIVE
             LS->>DB: Load buyer wallet
             LS->>TVS: validateBalance(address, price, fee)
-            TVS->>DB: Sum confirmed transactions
-            
+            TVS->>BS: getSpendableBalance(address)
+            BS->>DB: Sum confirmed transactions, deduct pending outgoing
+            BS-->>TVS: spendable balance
+            TVS-->>LS: valid or InsufficientFundsException
+
             alt Insufficient funds
-                TVS-->>LS: InsufficientFundsException
                 LS-->>B: 400 Bad Request
                 B-->>F: 400 Bad Request
                 F-->>U: Show "Insufficient Funds"
             else Sufficient funds
                 LS->>DB: Load seller wallet
-                LS->>W: Debit buyer wallet
-                LS->>W: Credit seller wallet
-                W->>DB: Save both wallets
-                LS->>DB: Save PENDING transaction
+                LS->>TS: createMarketplaceTransaction(buyer, seller, amount)
+                TS->>MS: enqueueValidatedTransaction(transaction)
+                MS->>DB: Save PENDING transaction
+                MS-->>TS: saved transaction
+                TS-->>LS: transaction hash
                 LS->>DB: Mark listing as SOLD
                 LS-->>B: Return transaction hash
                 B-->>F: 200 OK with tx hash
