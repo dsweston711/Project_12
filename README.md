@@ -12,7 +12,7 @@ Also, be sure to check out the Wiki for information on how to maintain your team
 
 <!--A one paragraph summary of what the software will do.-->
 
-*TimeCoin* is a time-based cryptocurrency platform designed for UW-Madison students to exchange services within their campus community. Students can register for an account, receive a TimeCoin wallet, and use the service marketplace to post or purchase offerings such as tutoring, coding help, or other skills. Transactions are recorded on a lightweight blockchain ledger; each transfer is hashed, grouped into blocks, and committed to the chain. The platform handles user authentication via JWT, peer-to-peer coin transfers between wallets, and a full marketplace purchase flow backed by balance validation and atomic transactions.
+*TimeCoin* is a time-based cryptocurrency platform designed for UW-Madison students to exchange services within their campus community. Students register for an account secured with mandatory two-factor authentication, receive a TimeCoin wallet, and access a service marketplace to post or purchase offerings such as tutoring, coding help, or other skills. Coin balances are derived from a blockchain ledger in which each transfer is hashed, grouped into blocks by a scheduled block assembler, and committed to the chain. The platform supports peer-to-peer transfers, marketplace purchases, click-based coin mining with supply-based halving, and a staking system for wallet validators.
 
 ## Key Features of *TimeCoin*
 
@@ -385,15 +385,14 @@ graph TD;
 ---
 title: State Diagram - TimeCoin
 ---
-stateDiagram
-    [*] --> Ready
-    Ready --> Pending : purchase initiated
-    Pending --> Failed : insufficient funds
-    Pending --> Processing : balance validated
-    Processing --> Completed : wallets updated
-    Processing --> Failed : system error
-    Failed --> Ready : retry
-    Completed --> Ready : new transaction
+stateDiagram-v2
+    [*] --> Validating : transaction submitted
+    Validating --> Rejected : insufficient funds
+    Validating --> Pending : validation passed
+    Pending --> Confirmed : assembled into block
+    Pending --> Rejected : assembly error
+    Confirmed --> [*]
+    Rejected --> [*]
 ```
 
 #### Sequence Diagram
